@@ -1,6 +1,6 @@
 # Four-bit arithmetic in Verilog
 
-[![RTL and gate-level regression](https://github.com/CircuitSage25/Verilog-Arithmetic-Circuits/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/CircuitSage25/Verilog-Arithmetic-Circuits/actions/workflows/verify.yml)
+[![Verilog RTL](assets/verilog.svg)](rtl/design.v) [![RTL and gate-level regression](https://github.com/CircuitSage25/Verilog-Arithmetic-Circuits/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/CircuitSage25/Verilog-Arithmetic-Circuits/actions/workflows/verify.yml)
 
 Compare ripple-carry and carry-lookahead addition, then check how a four-bit arithmetic unit reports signed overflow and unsigned carry.
 
