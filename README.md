@@ -1,8 +1,20 @@
-# Arithmetic circuits
+# Four-bit arithmetic in Verilog
 
-**CircuitSage25 · Day 1 · Project 02/50** · [ECE-Engineering-Portfolio](https://github.com/CircuitSage25/ECE-Engineering-Portfolio)
+[![RTL and gate-level regression](https://github.com/CircuitSage25/Verilog-Arithmetic-Circuits/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/CircuitSage25/Verilog-Arithmetic-Circuits/actions/workflows/verify.yml)
 
-Compare two carry architectures and distinguish an unsigned carry or borrow from signed overflow. The top module `arithmetic` exposes both sums and the selected operation.
+Compare ripple-carry and carry-lookahead addition, then check how a four-bit arithmetic unit reports signed overflow and unsigned carry.
+
+[**Verilog RTL**](rtl/design.v) · [SystemVerilog testbench](tb/bench.sv) · [Waveform](results/simulation.png) · [Run logs](results/summary.txt)
+
+## 1,024 input vectors checked
+
+Adding `0111 + 0001` sets overflow without carry. Adding `1111 + 0001` sets carry without overflow.
+
+At 961 ns the unit adds `0xF + 0 + 1`. The low four bits wrap to zero and carry goes high. In signed arithmetic the same operation gives −1 + 1, so overflow stays low.
+
+![Four-bit arithmetic in Verilog with the simulated signals and full run summary](results/simulation.png)
+
+The screenshot shows a selected interval of the Icarus VCD. Times are in nanoseconds, buses use hexadecimal and X marks an unknown value.
 
 ## Architecture and operating rules
 
@@ -24,9 +36,9 @@ Half and full adders and subtractors operate on bit zero. Their two-bit outputs 
 | 0 | A + B + ci | Carry in | Carry out |
 | 1 | A − B − ci | Borrow in | Borrow out |
 
-For subtraction, the unit adds A, complemented B and the complement of ci. The low four bits wrap modulo 16. The signed overflow flag `overflow` indicates a mathematical signed result outside −8…7. `zero` tests the wrapped result. `ripple` and `lookahead` always expose the five-bit addition, regardless of mode.
+For subtraction, the unit adds A, complemented B and the complement of ci. The low four bits wrap modulo 16. The `overflow` flag indicates a mathematical signed result outside −8…7. `zero` tests the wrapped result. `ripple` and `lookahead` always expose the five-bit addition, regardless of mode.
 
-## Verification and measured results
+## How the testbench works
 
 All 16 × 16 operand pairs run with both input carries and both modes. Integer arithmetic supplies the reference. The bench subtracts 16 from high-bit-set operands before testing the signed range. It checks primitive outputs, both raw sums, the wrapped result and every status bit.
 
@@ -34,24 +46,20 @@ All 16 × 16 operand pairs run with both input carries and both modes. Integer a
 PASS 1024 vectors | 512 add | 512 subtract | carry, borrow, overflow, zero
 ```
 
-At 961 ns, F + 0 + 1 produces 10 hex. The low result is zero and carry is set. The signed interpretation is −1 + 1, so overflow stays clear.
-
-![Simulation waveform and Icarus run log](results/simulation.png)
-
-The screenshot captures a selected interval from the Icarus VCD and the full-run console summary. The horizontal scale is simulation time. Bus values are hexadecimal. X denotes an unknown value before initialization.
-
-| Check | Evidence |
+| Check | Recorded output |
 |---|---|
-| Icarus Verilog 12.0, self-checking RTL | [Run log](results/rtl.log) |
-| Verilator 5.032, lint and independent RTL execution | [Run log](results/verilator.log) |
-| Yosys 0.52, generic synthesis and structural checks | [Cell breakdown](results/synthesis.txt) |
-| Icarus replay of the synthesized netlist | [Run log](results/netlist.log) |
+| RTL simulation | [Icarus 12.0](results/rtl.log) · [Verilator 5.032](results/verilator.log) |
+| Generic synthesis | [Yosys 0.52 cell counts](results/synthesis.txt) |
+| Netlist simulation | [Icarus replay](results/netlist.log) |
 
-As a negative control, [three deliberately faulty variants](results/faults.txt) each compiled and then triggered a testbench failure. Run `python3 scripts/faults.py` to repeat this check in temporary directories. The failures in that log are expected.
+**Fault injection** · The bench detected an inverted carry flag, a missing first-stage carry and an overflow flag stuck at zero. The [fault log](results/faults.txt) shows the expected failures from these temporary copies. The unmodified design passed all three simulation runs.
 
-Each clean execution runs the same assertions and must produce the same summary. The [versioned summary](results/summary.txt) records all three runs. Generic cell statistics can include scope metadata. They do not measure device utilization, area, power or timing.
+## Run the tests
 
-## Reproduce on Linux
+From the repository root on Linux, use `make sim` for an Icarus trace or `make verify` for the full regression, including fault injection. Open `build/trace.vcd` or `build/netlist.vcd` in GTKWave.
+
+<details>
+<summary><strong>Install dependencies and reproduce the screenshot</strong></summary>
 
 Use Python 3.10+, GNU Make, a C++ compiler and Verilator 5 with timing support. On Ubuntu 24.04 or Debian 13, from the repository root, run
 
@@ -59,7 +67,7 @@ Use Python 3.10+, GNU Make, a C++ compiler and Verilator 5 with timing support. 
 sudo apt-get update
 sudo apt-get install -y make g++ python3 iverilog verilator yosys gtkwave
 make sim                  # Icarus and VCD
-make verify               # both simulators, synthesis, gate replay and docs
+make verify               # both simulators, synthesis, netlist, faults and docs
 gtkwave build/trace.vcd   # optional graphical inspection
 ```
 
@@ -67,11 +75,15 @@ For a fresh screenshot, install Playwright in a Python virtual environment, run 
 
 [RTL](rtl/design.v) contains the hardware. [Testbench](tb/bench.sv) holds the reference checks. [Scripts](scripts/) automate builds, documentation checks and trace rendering. Local outputs including `netlist.vcd` stay under ignored `build/`.
 
+GitHub language statistics cover the Verilog implementation. The SystemVerilog testbench and Python automation are included in the repository and excluded from the language breakdown.
+
+</details>
+
 ## Limits and next experiment
 
-Four-bit width only. Optimization can merge equivalent ripple and lookahead logic. Generic synthesis cannot establish which circuit is faster. No board test was performed.
+Four-bit width only. Optimization can merge equivalent ripple and lookahead logic. Generic synthesis cannot establish which circuit is faster. The tests use simulation only.
 
-Map the two architectures separately to one library with identical constraints and compare critical paths.
+Map the two architectures separately to one library with identical constraints and compare critical paths. Generic cell counts can include scope metadata and do not establish physical area, power or timing.
 
 ## Interview questions
 
@@ -81,4 +93,4 @@ Why can 7 + 1 overflow with no carry? Why invert the final carry when reporting 
 
 [Icarus documentation](https://steveicarus.github.io/iverilog/) · [Verilator guide](https://verilator.org/guide/latest/) · [Yosys documentation](https://yosyshq.readthedocs.io/projects/yosys/en/latest/) · [MIT](LICENSE)
 
-Related project · [Verilog-Digital-Logic-Library](https://github.com/CircuitSage25/Verilog-Digital-Logic-Library)
+[Portfolio](https://github.com/CircuitSage25/ECE-Engineering-Portfolio) · [All five simulations](https://github.com/CircuitSage25/ECE-Engineering-Portfolio/blob/main/DAY_1_RESULTS.md) · [Verilog-Digital-Logic-Library](https://github.com/CircuitSage25/Verilog-Digital-Logic-Library)
