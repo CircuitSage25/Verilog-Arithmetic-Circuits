@@ -1,0 +1,2 @@
+Four-bit ripple and lookahead adders, subtractors and a flagged arithmetic unit with exhaustive tests.
+verilog iverilog yosys rtl-design arithmetic-circuits carry-lookahead-adder
