@@ -85,6 +85,10 @@ Four-bit width only. Optimization can merge equivalent ripple and lookahead logi
 
 Map the two architectures separately to one library with identical constraints and compare critical paths. Generic cell counts can include scope metadata and do not establish physical area, power or timing.
 
+## RTL and netlist comparison
+
+`make verify` [compares the traces](scripts/compare.py) of all 10 monitored outputs from time zero. It checks settled values and transition times, including X and Z bits, and reports the first difference. See `build/comparison.txt` for the interval checked. This covers the simulated inputs with zero gate delays.
+
 ## Interview questions
 
 Why can 7 + 1 overflow with no carry? Why invert the final carry when reporting borrow?
