@@ -1,0 +1,31 @@
+[size] 1490 457
+[pos] 20 20
+*-11.13338423 964500 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[timestart] 960000
+[sst_width] 1
+[signals_width] 316
+[sst_expanded] 0
+@200
+-Stimulus
+@22
+bench.a[3:0]
+@22
+bench.b[3:0]
+@28
+bench.sub
+@28
+bench.ci
+@200
+-Arithmetic and flags
+@22
+bench.ripple[4:0]
+@22
+bench.lookahead[4:0]
+@22
+bench.result[3:0]
+@28
+bench.carry_borrow
+@28
+bench.overflow
+@28
+bench.zero

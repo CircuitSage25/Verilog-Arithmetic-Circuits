@@ -4,17 +4,38 @@
 
 Compare ripple-carry and carry-lookahead addition, then check how a four-bit arithmetic unit reports signed overflow and unsigned carry.
 
-[**Verilog RTL**](rtl/design.v) · [SystemVerilog testbench](tb/bench.sv) · [Waveform](results/simulation.png) · [Run logs](results/summary.txt)
+[**Verilog RTL**](rtl/design.v) · [SystemVerilog testbench](tb/bench.sv) · [Required](#simulation-results-required) · [Observed](#simulation-results-observed) · [Run logs](results/summary.txt)
 
 ## 1,024 input vectors checked
 
 Adding `0111 + 0001` sets overflow without carry. Adding `1111 + 0001` sets carry without overflow.
 
-At 961 ns the unit adds `0xF + 0 + 1`. The low four bits wrap to zero and carry goes high. In signed arithmetic the same operation gives −1 + 1, so overflow stays low.
+## Simulation Results (Required)
 
-![Four-bit arithmetic in Verilog with the simulated signals and full run summary](results/simulation.png)
+The annotated reference below pairs the test requirements with the original simulation output.
 
-The screenshot shows a selected interval of the Icarus VCD. Times are in nanoseconds, buses use hexadecimal and X marks an unknown value.
+Adding `0xF` and `0x1` with no carry in must produce zero in four bits, a carry and no signed overflow.
+
+![Annotated reference for Four-bit arithmetic](results/simulation.png)
+
+## Simulation Results (Observed)
+
+Native GTKWave 3.3.121 capture from the Icarus Verilog simulation. Marker times are in nanoseconds and bus values are hexadecimal.
+
+**964.5 ns** · Both adders show `0x10`. The low nibble is `0`, `carry_borrow=1`, `zero=1` and `overflow=0`.
+
+![GTKWave capture of Four-bit arithmetic](results/gtkwave.png)
+
+<details>
+<summary>Reopen this waveform in GTKWave</summary>
+
+After installing the project dependencies and GTKWave, run `make verify` from the repository root. Open the generated trace with the saved signal layout and marker.
+
+```sh
+gtkwave -6 -r results/gtkwave.rc build/trace.vcd results/gtkwave.gtkw
+```
+
+</details>
 
 ## Architecture and operating rules
 
@@ -59,7 +80,7 @@ PASS 1024 vectors | 512 add | 512 subtract | carry, borrow, overflow, zero
 From the repository root on Linux, use `make sim` for an Icarus trace or `make verify` for the full regression, including fault injection. Open `build/trace.vcd` or `build/netlist.vcd` in GTKWave.
 
 <details>
-<summary><strong>Install dependencies and reproduce the screenshot</strong></summary>
+<summary><strong>Install dependencies and reproduce the annotated reference</strong></summary>
 
 Use Python 3.10+, GNU Make, a C++ compiler and Verilator 5 with timing support. On Ubuntu 24.04 or Debian 13, from the repository root, run
 
@@ -68,10 +89,10 @@ sudo apt-get update
 sudo apt-get install -y make g++ python3 iverilog verilator yosys gtkwave
 make sim                  # Icarus and VCD
 make verify               # both simulators, synthesis, netlist, faults and docs
-gtkwave build/trace.vcd   # optional graphical inspection
+gtkwave -6 -r results/gtkwave.rc build/trace.vcd results/gtkwave.gtkw
 ```
 
-For a fresh screenshot, install Playwright in a Python virtual environment, run `python -m playwright install chromium` and use `make capture`. The script uses system Chromium if available. It refreshes the files under `results/`.
+For a fresh annotated reference, install Playwright in a Python virtual environment, run `python -m playwright install chromium` and use `make capture`. The script uses system Chromium if available. It leaves the GTKWave capture unchanged.
 
 [RTL](rtl/design.v) contains the hardware. [Testbench](tb/bench.sv) holds the reference checks. [Scripts](scripts/) automate builds, documentation checks and trace rendering. Local outputs including `netlist.vcd` stay under ignored `build/`.
 
